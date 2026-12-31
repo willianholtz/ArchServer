@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ArchServer
+Comment=Gerencie um servidor Arch Linux (DHCP, Samba, nftables)
+Exec=archserver
+Terminal=false
+Categories=System;Settings;
