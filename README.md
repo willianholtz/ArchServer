@@ -2,80 +2,41 @@
 
 GUI em **Python + PySide6 (Qt6)** para criar e gerenciar um servidor **Arch Linux** de forma simples, visual e segura.
 
-> Status: **MVP / em desenvolvimento**. O projeto nasce com base sólida (UI + arquitetura + separação de privilégios) e as funções de servidor serão implementadas por etapas.
+> Status: **em desenvolvimento (MVP evolutivo)**. Já possui módulos funcionais de diagnóstico/planejamento e aplicação assistida com confirmação + privilégio.
 
 ## Objetivo
 
-Facilitar a configuração de um servidor Arch Linux para quem quer fazer pela interface, sem depender de decorar comandos. O foco é ser **simples, intuitivo e elegante**, rodando em **qualquer ambiente gráfico** (KDE, GNOME, XFCE, etc.).
+Facilitar a configuração de um servidor Arch Linux sem depender de decorar comandos. O foco é ser **simples, intuitivo e elegante**, rodando em **qualquer ambiente gráfico** (KDE, GNOME, XFCE, etc.).
 
 ## Princípios
 
 - **Não mexe na sua máquina sem pedir**: nenhuma alteração de config/serviço é aplicada automaticamente.
 - **Privilégio só quando necessário**: ações que exigem root pedem elevação (ex.: `pkexec`) no momento da ação, com confirmação.
-- **Transparente**: a GUI mostra o que vai ser executado/gravado antes de aplicar.
-- **Diagnóstico primeiro**: quando algo não sobe, a interface aponta logs e causas prováveis.
+- **Transparente**: a GUI mostra prévia do que será executado/gravado antes de aplicar.
+- **Diagnóstico primeiro**: quando algo não sobe, a interface mostra status/logs e causas prováveis.
 - **Arch-first**: feito pensando no Arch Linux (systemd, pacman, nftables).
 
-## Funcionalidades planejadas
+## Funcionalidades
 
-### 1) DHCP (fácil)
-- Criar/editar servidor DHCP (interface, faixa, gateway, DNS, lease).
-- Ativar/desativar e ver status do serviço.
-- Perfis básicos para subir rápido.
-
-### 2) Diagnóstico (quando não sobe)
-- Ver status do serviço (`systemctl status`), logs (`journalctl`) e erros comuns.
-- Checagens: interface de rede, porta em uso, conflito de serviço, sintaxe de config.
-- Sugestões objetivas do que corrigir.
-
-### 3) Arquivos necessários (CMD e versão desktop)
-- Listar pacotes/arquivos necessários por função (servidor mínimo/CLI e desktop).
-- Indicar o que falta e oferecer instalação (com confirmação + root).
-- Funcionar tanto em servidor “puro” (linha de comando) quanto em desktop.
-
-### 4) Samba (compartilhamento)
-- Criar/editar compartilhamentos pela GUI.
-- Controle de acesso por usuário/grupo.
-- **Veto de pastas** (pastas bloqueadas/ocultas por regra) e permissões.
-- Ativar/desativar serviço e validar config (`testparm`).
-
-### 5) Firewall (nftables)
-- Gerenciar regras com **nftables** (padrão atual do Arch).
-- Abrir/fechar portas, permitir por interface/rede.
-- Perfis simples (servidor doméstico, básico, etc.).
-- (Compatibilidade/visualização de iptables pode ser avaliada depois.)
-
-### 6) Veto de sites
-- Bloqueio de domínios/sites (DNS/hosts ou firewall, conforme o modo escolhido).
-- Lista de bloqueio gerenciável pela GUI.
-- Base preparada para integrar solução de terceiro quando fizer sentido.
-
-### 7) Outros serviços (futuro)
-- Base preparada para outros tipos de servidor (DNS local, NTP, etc.).
-
-## Como funciona (arquitetura)
-
-```
-src/archserver/
-  ui/           # interface Qt (páginas: dashboard, dhcp, samba, firewall, diagnóstico)
-  services/     # lógica por serviço (gera config, valida, monta ações)
-  core/         # modelos, execução de comandos, privilégio (pkexec), utilitários
-scripts/
-  archserver-root-helper.py  # helper executado como root APENAS quando solicitado
-```
-
-- A **UI** nunca grava arquivo de sistema direto.
-- A **camada de serviço** gera o plano (diff/config/comandos).
-- O **helper privilegiado** aplica o plano somente após confirmação do usuário.
+- **Visão geral**: painel com estado dos módulos, interfaces, alertas e última atualização.
+- **DHCP (dnsmasq)**: validação, prévia do config, backup/restore e aplicação assistida.
+- **Adblock (DNS)**: bloqueio de anúncios/rastreadores para a rede inteira via dnsmasq (`address=/dominio/0.0.0.0`, domínio + subdomínios). Baixa listas de fontes http(s) para o cache do usuário (ex.: StevenBlack, Peter Lowe), aceita fontes customizadas e whitelist, mostra prévia e só aplica com confirmação + privilégio. Avisa quando os clientes não usam este servidor como DNS ou quando o `conf-dir=/etc/dnsmasq.d` não está ativo (situações em que o bloqueio não teria efeito).
+- **Samba**: compartilhamentos (bloco gerenciado no smb.conf), usuários Samba, veto de arquivos, validação com `testparm`.
+- **Firewall (nftables)**: tabela própria do ArchServer (sem `flush ruleset`), perfis/regras, validação com `nft -c`.
+- **Rede**: diagnóstico de interfaces/IP/rotas/DNS/gerenciador; planejamento IPv4/IPv6. Aplicação automática segura apenas para NetworkManager identificado (com aviso de risco).
+- **Diagnóstico**: checagens de rede/serviços/dependências, testes de conectividade e exportação de relatório TXT/JSON.
+- **Configurações**: preferências locais (tema, iniciar maximizado, confirmação, pasta de exportação).
+- **Ajuda/Sobre**: guia de uso, segurança e limitações.
 
 ## Requisitos
 
 - Arch Linux (alvo principal)
 - Python 3.11+
 - PySide6 (Qt6)
-- Para aplicar configurações: polkit/pkexec e os pacotes do serviço usado (ex.: `dnsmasq`/`kea`, `samba`, `nftables`)
+- Para aplicar configurações: polkit/pkexec e pacotes do serviço usado (`dnsmasq`, `samba`, `nftables`, `iproute2`, etc.)
+- Adblock: rede (para baixar as listas) e `dnsmasq` lendo `/etc/dnsmasq.d` (`conf-dir` em `/etc/dnsmasq.conf`)
 
-## Rodando em desenvolvimento
+## Instalação (desenvolvimento)
 
 ```bash
 python -m venv .venv
@@ -84,28 +45,24 @@ pip install -e .
 archserver
 ```
 
-> Em desenvolvimento, a GUI pode abrir sem root; ações privilegiadas pedirão elevação quando você confirmar.
+A GUI roda **sempre como usuário comum**; o privilégio fica por conta do helper chamado via `pkexec` no momento de cada ação. O botão *Conceder privilégio (pkexec)* só pré-autoriza para não repetir a senha.
 
 ## Segurança
 
 - Sem execução automática de mudanças no boot.
-- Sem alterar config da máquina só por abrir o app.
-- Ações de root são explícitas, auditáveis e limitadas ao necessário.
-- O projeto evita expor dados sensíveis em logs.
+- Sem alterar config do sistema só por abrir o app.
+- Operações administrativas exigem confirmação + privilégio.
+- Helper privilegiado valida planos/comandos/caminhos permitidos (não executa comandos arbitrários).
+- Adblock: o download das listas acontece **como usuário comum** (cache local em `~/.cache/archserver/adblock`); o helper só aceita gravar o conf do dnsmasq com conteúdo estrito (linhas `address=/dominio/0.0.0.0` ou comentários) e com limite de tamanho — um plano forjado com conteúdo arbitrário é rejeitado.
+- Relatórios/diagnósticos não incluem senhas/tokens/chaves.
 
-## Roadmap
+## Limitações conhecidas
 
-- [ ] Esqueleto da GUI (navegação + páginas)
-- [ ] Camada de privilégio (pkexec) + preview de mudanças
-- [ ] DHCP (backend inicial + validação + diagnóstico)
-- [ ] Samba (compartilhamentos + permissões + veto de pastas)
-- [ ] nftables (regras básicas + perfis)
-- [ ] Veto de sites
-- [ ] Modo remoto (planejado)
-
-## Contribuição
-
-Projeto em estágio inicial. Issues e PRs são bem-vindos quando o repositório estiver público.
+- Projeto em desenvolvimento: validar em ambiente Arch real antes de uso em produção.
+- Rede: aplicação automática segura focada em NetworkManager identificado; rollback de rede não é garantido automaticamente.
+- `nft -c` e algumas validações dependem das ferramentas instaladas/permissões do ambiente.
+- Tema “seguir sistema” usa estilo Qt/Fusion (pode não ser idêntico ao tema nativo).
+- Adblock: só tem efeito se os clientes usarem **este servidor** como DNS (o DHCP precisa distribuir o IP dele) e se o dnsmasq ler `/etc/dnsmasq.d` (`conf-dir=/etc/dnsmasq.conf`); a GUI detecta e avisa nas duas situações. Leituras que exigem root (`nft list ruleset`, `pdbedit -L`, `journalctl` de unidades do sistema) aparecem limitadas quando a GUI não tem privilégio.
 
 ## Licença
 

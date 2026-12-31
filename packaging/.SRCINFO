@@ -1,0 +1,24 @@
+pkgbase = archserver
+	pkgdesc = GUI PySide6 para gerenciar serviços de rede no Arch Linux (DHCP, Samba, nftables)
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/willianholtz/ArchServer
+	arch = any
+	license = MIT
+	makedepends = python-build
+	makedepends = python-installer
+	makedepends = python-wheel
+	makedepends = python-setuptools
+	depends = python
+	depends = python-pyside6
+	depends = iproute2
+	depends = systemd
+	depends = polkit
+	optdepends = dnsmasq: servidor DHCP (módulo DHCP)
+	optdepends = samba: compartilhamento SMB (módulo Samba)
+	optdepends = nftables: firewall (módulo Firewall)
+	optdepends = networkmanager: gerenciamento de rede via nmcli (módulo Rede)
+	source = git+https://github.com/willianholtz/ArchServer.git#branch=main
+	sha256sums = SKIP
+
+pkgname = archserver

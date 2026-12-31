@@ -1,7 +1,13 @@
 [Desktop Entry]
+Version=1.0
 Type=Application
 Name=ArchServer
-Comment=Gerencie um servidor Arch Linux (DHCP, Samba, nftables)
+GenericName=Gerenciador de Servidor Arch
+Comment=Gerencie serviços de rede no Arch Linux (DHCP, Samba, nftables)
 Exec=archserver
+TryExec=archserver
+Icon=preferences-system-network-server
 Terminal=false
-Categories=System;Settings;
+Categories=System;Settings;Network;
+Keywords=arch;server;dhcp;samba;nftables;firewall;network;
+StartupNotify=true

@@ -1,0 +1,55 @@
+# Maintainer: Willian Holtz <willianholtz1@gmail.com>
+pkgname=archserver
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="GUI PySide6 para gerenciar serviços de rede no Arch Linux (DHCP, Samba, nftables)"
+arch=('any')
+url="https://github.com/willianholtz/ArchServer"
+license=('MIT')
+depends=(
+  'python'
+  'python-pyside6'
+  'iproute2'
+  'systemd'
+  'polkit'
+)
+optdepends=(
+  'dnsmasq: servidor DHCP (módulo DHCP)'
+  'samba: compartilhamento SMB (módulo Samba)'
+  'nftables: firewall (módulo Firewall)'
+  'networkmanager: gerenciamento de rede via nmcli (módulo Rede)'
+)
+makedepends=(
+  'python-build'
+  'python-installer'
+  'python-wheel'
+  'python-setuptools'
+)
+source=("git+${url}.git#branch=main")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/ArchServer"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$srcdir/ArchServer"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+
+  # Helper privilegiado (caminho fixo)
+  install -Dm755 scripts/archserver-root-helper.py \
+    "$pkgdir/usr/lib/archserver/archserver-root-helper.py"
+
+  # Polkit
+  install -Dm644 packaging/org.archserver.policy \
+    "$pkgdir/usr/share/polkit-1/actions/org.archserver.policy"
+
+  # Desktop
+  install -Dm644 packaging/archserver.desktop \
+    "$pkgdir/usr/share/applications/archserver.desktop"
+
+  # License
+  install -Dm644 LICENSE \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

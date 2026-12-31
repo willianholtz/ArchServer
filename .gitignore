@@ -10,3 +10,5 @@ venv/
 .ruff_cache/
 .DS_Store
 *.log
+# dev launcher local (caminho hardcoded da máquina) — o oficial fica em packaging/
+/ArchServer.desktop
